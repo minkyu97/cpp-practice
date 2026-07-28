@@ -1,3 +1,5 @@
+#pragma once
+
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
@@ -21,33 +23,25 @@ template <typename ValueT> class Vector {
 
     Vector() : capacity_{0}, size_{0}, data_{nullptr} {}
 
-    Vector(size_type count, const value_type& value = value_type{}) : Vector{} {
+    explicit Vector(size_type count, const value_type& value = value_type{}) : Vector{} {
         reserve(count);
+
         while (size_ < count) {
-            std::construct_at(data() + size_++, value);
+            std::construct_at(data() + size_, value);
+            ++size_;
         }
     }
 
     Vector(const Vector<value_type>& other) : Vector{} {
         reserve(other.size());
 
-        try {
-            while (size_ != other.size_) {
-                std::construct_at(data() + size_, other[size_]);
-                ++size_;
-            }
-        } catch (...) {
-            clear();
-
-            if (data_ != nullptr) {
-                ::operator delete(data_, std::align_val_t{alignof(value_type)});
-            }
-
-            throw;
+        while (size_ != other.size_) {
+            std::construct_at(data() + size_, other[size_]);
+            ++size_;
         }
     }
 
-    Vector(Vector<value_type>&& other)
+    Vector(Vector<value_type>&& other) noexcept
         : capacity_(std::exchange(other.capacity_, 0)), size_{std::exchange(other.size_, 0)},
           data_{std::exchange(other.data_, nullptr)} {}
 
@@ -60,7 +54,7 @@ template <typename ValueT> class Vector {
         return *this;
     }
 
-    Vector<value_type>& operator=(Vector<value_type>&& other) {
+    Vector<value_type>& operator=(Vector<value_type>&& other) noexcept {
         if (this == &other) {
             return *this;
         }
@@ -113,7 +107,7 @@ template <typename ValueT> class Vector {
 
     //{ cv.max_size() } -> std::same_as<typename V::size_type>;
     size_type max_size() const noexcept {
-        return std::numeric_limits<size_type>::max() / sizeof(value_type);
+        return std::numeric_limits<std::ptrdiff_t>::max() / sizeof(value_type);
     }
 
     //{ cv.capacity() } -> std::same_as<typename V::size_type>;
@@ -124,20 +118,36 @@ template <typename ValueT> class Vector {
         if (new_cap <= capacity_)
             return;
         if (new_cap > max_size()) {
-            throw std::out_of_range(std::format(
+            throw std::length_error(std::format(
                 "the requested capacity {} must be smaller than max_size {}", new_cap, max_size()));
         }
 
-        void* prevData = data_;
-        data_ = ::operator new(new_cap * sizeof(value_type), std::align_val_t{alignof(value_type)});
-        for (size_type i = 0; i < size_; ++i) {
-            std::construct_at(data() + i, std::move(static_cast<value_type*>(prevData)[i]));
-            std::destroy_at(static_cast<value_type*>(prevData) + i);
+        pointer newData = static_cast<value_type*>(::operator new(new_cap * sizeof(value_type), std::align_val_t{alignof(value_type)}));
+        size_type constructed = 0;
+
+        try {
+            while (constructed < size_) {
+                std::construct_at(newData + constructed,
+                        std::move_if_noexcept(data()[constructed]));
+                ++constructed;
+            }
+        } catch (...) {
+            while (constructed > 0) {
+                std::destroy_at(newData + --constructed);
+            }
+
+            ::operator delete(newData, std::align_val_t{alignof(value_type)});
+
+            throw;
         }
+
+        while (constructed > 0) {
+                std::destroy_at(newData + --constructed);
+        }
+
+        ::operator delete(data_, std::align_val_t{alignof(value_type)});
+        data_ = newData;
         capacity_ = new_cap;
-        if (prevData != nullptr) {
-            ::operator delete(prevData, std::align_val_t{alignof(value_type)});
-        }
     }
 
     // Modifiers
@@ -152,22 +162,22 @@ template <typename ValueT> class Vector {
         requires std::constructible_from<value_type, Args...>
     reference emplace_back(Args&&... args) {
         if (capacity_ == size_) {
-            if (size_ == 0) {
-                reserve(1);
-            } else {
-                reserve(capacity_ * 2);
-            }
+            value_type temp{std::forward<Args>(args)...};
+            reserve(capacity_ == 0 ? 1 : capacity_ * 2);
+            std::construct_at(data() + size_, std::move(temp));
+        } else {
+            std::construct_at(data() + size_, std::forward<Args>(args)...);
         }
-
-        std::construct_at(data() + size_, std::forward<Args>(args)...);
         return data()[size_++];
     }
 
     //{ v.pop_back()      } -> std::same_as<void>;
-    void pop_back() { resize(size_ - 1); }
+    void pop_back() { 
+        std::destroy_at(data() + --size_);
+    }
 
     //{ v.clear()         } -> std::same_as<void>;
-    void clear() {
+    void clear() noexcept {
         while (size_ > 0) {
             std::destroy_at(data() + --size_);
         }
