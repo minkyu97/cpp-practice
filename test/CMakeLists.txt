@@ -33,5 +33,5 @@ function(add_container_test test_name test_source)
     )
 endfunction()
 
-add_container_test(vector containers/VectorTest.cpp)
-
+add_container_test(vector         containers/VectorTest.cpp)
+add_container_test(lfu_cache      containers/LFUCacheTest.cpp)
