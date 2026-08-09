@@ -7,17 +7,19 @@
 #include <unordered_map>
 #include <utility>
 
-template <typename KeyT, typename ValueT> class LFUCache {
+namespace Practice::Containers {
+template <typename KeyT, typename ValueT>
+class LFUCache {
     struct Entry;
     struct FreqBucket;
 
-  public:
+public:
     using key_type = KeyT;
     using value_type = ValueT;
     using size_type = std::size_t;
     using freq_type = std::size_t;
 
-  private:
+private:
     using RecencyList = std::list<key_type>;
     using DataTable = std::unordered_map<key_type, Entry>;
     using FreqBucketList = std::list<FreqBucket>;
@@ -34,7 +36,7 @@ template <typename KeyT, typename ValueT> class LFUCache {
         RecencyList recencyList;
     };
 
-  public:
+public:
     LFUCache(size_type capacity): capacity_(capacity), size_(0) {}
 
     LFUCache(const LFUCache& other) = delete;
@@ -56,8 +58,9 @@ template <typename KeyT, typename ValueT> class LFUCache {
         return it->second.value;
     }
 
-  private:
-    template <typename K, typename V> void setImpl(K&& key, V&& value, size_type size) {
+private:
+    template <typename K, typename V>
+    void setImpl(K&& key, V&& value, size_type size) {
         if (size > capacity_) return;
 
         auto it = dataTable_.find(key);
@@ -81,14 +84,16 @@ template <typename KeyT, typename ValueT> class LFUCache {
             }
 
             bucket->recencyList.emplace_front(key);
-            dataTable_.try_emplace(std::forward<K>(key), std::forward<V>(value), size, bucket, bucket->recencyList.begin());
+            dataTable_.try_emplace(std::forward<K>(key), std::forward<V>(value), size, bucket,
+                                   bucket->recencyList.begin());
             size_ += size;
         }
     }
 
     void evict(std::optional<std::reference_wrapper<const key_type>> ignoreKey = std::nullopt) {
-        for (auto& bucket: freqBuckets_) {
-            for (auto node = bucket.recencyList.rbegin(); node != bucket.recencyList.rend(); ++node) {
+        for (auto& bucket : freqBuckets_) {
+            for (auto node = bucket.recencyList.rbegin(); node != bucket.recencyList.rend();
+                 ++node) {
                 if (ignoreKey && *node == ignoreKey->get()) {
                     continue;
                 }
@@ -121,7 +126,8 @@ template <typename KeyT, typename ValueT> class LFUCache {
         if (nextBucket == freqBuckets_.end() || nextBucket->freq != bucket->freq + 1) {
             nextBucket = freqBuckets_.emplace(nextBucket, bucket->freq + 1);
         }
-        nextBucket->recencyList.splice(nextBucket->recencyList.begin(), bucket->recencyList, entry.recencyNode);
+        nextBucket->recencyList.splice(nextBucket->recencyList.begin(), bucket->recencyList,
+                                       entry.recencyNode);
         if (bucket->recencyList.empty()) {
             freqBuckets_.erase(bucket);
         }
@@ -133,3 +139,4 @@ template <typename KeyT, typename ValueT> class LFUCache {
     size_type capacity_;
     size_type size_;
 };
+} // namespace Practice::Containers

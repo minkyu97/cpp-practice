@@ -5,10 +5,10 @@
 #include <cstring>
 #include <string>
 
-template <typename T, typename V> using TestLFUCache = LFUCache<T, V>;
+template <typename T, typename V>
+using LFUCache = Practice::Containers::LFUCache<T, V>;
 
-namespace test_support
-{
+namespace test_support {
 
 // NOTE on probing: the cache exposes no size()/contains(), so presence is probed with
 // get(). get() on a PRESENT key touches it (frequency +1, recency refreshed); get() on
@@ -21,17 +21,15 @@ namespace test_support
 // ---------------------------------------------------------------------------
 
 // An empty cache has no entries: any lookup must miss.
-TEST(LFUCacheTest, BasicGetOnEmptyReturnsNullopt)
-{
-    TestLFUCache<std::string, int> cache(4);
+TEST(LFUCacheTest, BasicGetOnEmptyReturnsNullopt) {
+    LFUCache<std::string, int> cache(4);
 
     EXPECT_FALSE(cache.get("absent").has_value());
 }
 
 // The most basic round-trip: a stored value comes back unchanged.
-TEST(LFUCacheTest, BasicSetThenGetReturnsStoredValue)
-{
-    TestLFUCache<std::string, int> cache(4);
+TEST(LFUCacheTest, BasicSetThenGetReturnsStoredValue) {
+    LFUCache<std::string, int> cache(4);
 
     cache.set("a", 42, 1);
 
@@ -41,9 +39,8 @@ TEST(LFUCacheTest, BasicSetThenGetReturnsStoredValue)
 }
 
 // A miss is keyed, not global: unrelated live entries must not make a lookup succeed.
-TEST(LFUCacheTest, BasicGetOnUnknownKeyReturnsNulloptWhileOthersExist)
-{
-    TestLFUCache<std::string, int> cache(10);
+TEST(LFUCacheTest, BasicGetOnUnknownKeyReturnsNulloptWhileOthersExist) {
+    LFUCache<std::string, int> cache(10);
 
     cache.set("a", 1, 2);
     cache.set("b", 2, 2);
@@ -56,9 +53,8 @@ TEST(LFUCacheTest, BasicGetOnUnknownKeyReturnsNulloptWhileOthersExist)
 
 // set on an existing key updates in place rather than inserting a duplicate:
 // the later value wins.
-TEST(LFUCacheTest, BasicSetExistingKeyOverwritesValue)
-{
-    TestLFUCache<std::string, int> cache(10);
+TEST(LFUCacheTest, BasicSetExistingKeyOverwritesValue) {
+    LFUCache<std::string, int> cache(10);
 
     cache.set("k", 1, 2);
     cache.set("k", 99, 2);
@@ -70,9 +66,8 @@ TEST(LFUCacheTest, BasicSetExistingKeyOverwritesValue)
 
 // An item too heavy to ever fit is rejected outright. Crucially the rejection is a
 // pure no-op: it must not evict or otherwise disturb entries already resident.
-TEST(LFUCacheTest, BasicOversizedItemRejectedAndLeavesExistingEntriesIntact)
-{
-    TestLFUCache<std::string, int> cache(10);
+TEST(LFUCacheTest, BasicOversizedItemRejectedAndLeavesExistingEntriesIntact) {
+    LFUCache<std::string, int> cache(10);
 
     cache.set("small", 7, 5);
     cache.set("huge", 123, 11);
@@ -85,9 +80,8 @@ TEST(LFUCacheTest, BasicOversizedItemRejectedAndLeavesExistingEntriesIntact)
 }
 
 // The capacity guard is inclusive: an item weighing exactly the capacity fits.
-TEST(LFUCacheTest, BasicItemOfExactlyCapacityIsAccepted)
-{
-    TestLFUCache<std::string, int> cache(5);
+TEST(LFUCacheTest, BasicItemOfExactlyCapacityIsAccepted) {
+    LFUCache<std::string, int> cache(5);
 
     cache.set("exact", 55, 5);
 
@@ -98,9 +92,8 @@ TEST(LFUCacheTest, BasicItemOfExactlyCapacityIsAccepted)
 
 // Weight, not entry count, is what capacity bounds: while total weight stays within
 // capacity every key coexists.
-TEST(LFUCacheTest, BasicMultipleKeysCoexistWhenTotalWeightFits)
-{
-    TestLFUCache<std::string, int> cache(10);
+TEST(LFUCacheTest, BasicMultipleKeysCoexistWhenTotalWeightFits) {
+    LFUCache<std::string, int> cache(10);
 
     cache.set("a", 1, 2);
     cache.set("b", 2, 3);
@@ -121,9 +114,8 @@ TEST(LFUCacheTest, BasicMultipleKeysCoexistWhenTotalWeightFits)
 
 // get hands back a genuine reference into the cache, not a copy: writing through it
 // mutates the stored value, as observed by an independent later lookup.
-TEST(LFUCacheTest, BasicGetReturnsLiveReferenceIntoCache)
-{
-    TestLFUCache<std::string, int> cache(10);
+TEST(LFUCacheTest, BasicGetReturnsLiveReferenceIntoCache) {
+    LFUCache<std::string, int> cache(10);
 
     cache.set("ref", 10, 3);
 
@@ -138,9 +130,8 @@ TEST(LFUCacheTest, BasicGetReturnsLiveReferenceIntoCache)
 
 // Weight zero is a legal weight, not a sentinel for "don't store": a weightless item
 // is inserted and retrievable, and it consumes none of the capacity shared with others.
-TEST(LFUCacheTest, BasicZeroWeightItemIsStoredAndRetrievable)
-{
-    TestLFUCache<std::string, int> cache(4);
+TEST(LFUCacheTest, BasicZeroWeightItemIsStoredAndRetrievable) {
+    LFUCache<std::string, int> cache(4);
 
     cache.set("free", 5, 0);
     cache.set("paid", 6, 4);
@@ -160,9 +151,8 @@ TEST(LFUCacheTest, BasicZeroWeightItemIsStoredAndRetrievable)
 
 // Cold vs. warm at equal weight.
 // At the decisive set("hot"): cold=1, warm=3 -> the freq-1 entry must go.
-TEST(LFUCacheTest, FreqColdEntryEvictedFirst)
-{
-    TestLFUCache<std::string, int> cache(2);
+TEST(LFUCacheTest, FreqColdEntryEvictedFirst) {
+    LFUCache<std::string, int> cache(2);
 
     cache.set("cold", 1, 1); // cold: freq 1
     cache.set("warm", 2, 1); // warm: freq 1
@@ -187,9 +177,8 @@ TEST(LFUCacheTest, FreqColdEntryEvictedFirst)
 // Frequency accumulates: three reads beat one read. Both entries are warmed, so this
 // is not merely "read vs. never read".
 // At the decisive set("c"): a=4 (1 insert + 3 gets), b=2 (1 insert + 1 get).
-TEST(LFUCacheTest, FreqAccumulatesAcrossMultipleGets)
-{
-    TestLFUCache<std::string, int> cache(2);
+TEST(LFUCacheTest, FreqAccumulatesAcrossMultipleGets) {
+    LFUCache<std::string, int> cache(2);
 
     cache.set("a", 10, 1); // a: freq 1
     cache.set("b", 20, 1); // b: freq 1
@@ -216,9 +205,8 @@ TEST(LFUCacheTest, FreqAccumulatesAcrossMultipleGets)
 // set() on an existing key bumps its frequency (setImpl touches before updating).
 // "a" is never read, only re-set; that single update lifts it from freq 1 to freq 2.
 // At the decisive set("c"): a=2 (insert + update), b=1 (insert only).
-TEST(LFUCacheTest, FreqSetOnExistingKeyBumpsFrequency)
-{
-    TestLFUCache<std::string, int> cache(2);
+TEST(LFUCacheTest, FreqSetOnExistingKeyBumpsFrequency) {
+    LFUCache<std::string, int> cache(2);
 
     cache.set("a", 1, 1); // a: freq 1
     cache.set("b", 2, 1); // b: freq 1
@@ -243,9 +231,8 @@ TEST(LFUCacheTest, FreqSetOnExistingKeyBumpsFrequency)
 // reset to 1 as if the key were new).
 // At the decisive set("n"): h=4, m=3 -> m loses. Had the update reset h to 1, h would
 // have been the lowest-frequency entry and would have been evicted instead.
-TEST(LFUCacheTest, FreqNotResetByInPlaceUpdate)
-{
-    TestLFUCache<std::string, int> cache(2);
+TEST(LFUCacheTest, FreqNotResetByInPlaceUpdate) {
+    LFUCache<std::string, int> cache(2);
 
     cache.set("h", 1, 1);                    // h: freq 1
     ASSERT_TRUE(cache.get("h").has_value()); // h: freq 2
@@ -274,9 +261,8 @@ TEST(LFUCacheTest, FreqNotResetByInPlaceUpdate)
 // order.
 //   Before eviction #1: low=1, mid=2, high=4 -> "low" (freq 1) goes.
 //   Before eviction #2: mid=2, x=3, high=4   -> "mid" (freq 2) goes.
-TEST(LFUCacheTest, FreqEvictionsHappenInAscendingFrequencyOrder)
-{
-    TestLFUCache<std::string, int> cache(3);
+TEST(LFUCacheTest, FreqEvictionsHappenInAscendingFrequencyOrder) {
+    LFUCache<std::string, int> cache(3);
 
     cache.set("low", 1, 1); // low: freq 1
 
@@ -316,9 +302,8 @@ TEST(LFUCacheTest, FreqEvictionsHappenInAscendingFrequencyOrder)
 // the history it had before eviction.
 // At the decisive set("q"): a=1 (fresh), z=2, t=5, w=6 -> "a" is the victim. If the
 // re-inserted "a" had kept its old freq 4, "z" (2) would have been evicted instead.
-TEST(LFUCacheTest, FreqReinsertedEntryRestartsAtFrequencyOne)
-{
-    TestLFUCache<std::string, int> cache(5);
+TEST(LFUCacheTest, FreqReinsertedEntryRestartsAtFrequencyOne) {
+    LFUCache<std::string, int> cache(5);
 
     cache.set("w", 9, 1);                    // w: freq 1, total weight 1
     ASSERT_TRUE(cache.get("w").has_value()); // w: freq 2
@@ -375,9 +360,8 @@ TEST(LFUCacheTest, FreqReinsertedEntryRestartsAtFrequencyOne)
 // Decisive moment (just before "d" is inserted):
 //   freq 1 bucket, newest -> oldest: c, b, a   (all freq 1, never touched)
 // "a" is the LRU of the only bucket, so it is the victim.
-TEST(LFUCacheTest, LruOldestEvictedAmongEqualFreq)
-{
-    TestLFUCache<std::string, int> cache(3);
+TEST(LFUCacheTest, LruOldestEvictedAmongEqualFreq) {
+    LFUCache<std::string, int> cache(3);
 
     cache.set("a", 10, 1);
     cache.set("b", 20, 1);
@@ -404,9 +388,8 @@ TEST(LFUCacheTest, LruOldestEvictedAmongEqualFreq)
 // Two successive evictions, one per insert.
 //   Before "d": freq 1, newest -> oldest: c, b, a -> evicts "a"
 //   Before "e": freq 1, newest -> oldest: d, c, b -> evicts "b"
-TEST(LFUCacheTest, LruSuccessiveEvictionsFollowInsertionOrder)
-{
-    TestLFUCache<std::string, int> cache(3);
+TEST(LFUCacheTest, LruSuccessiveEvictionsFollowInsertionOrder) {
+    LFUCache<std::string, int> cache(3);
 
     cache.set("a", 10, 1);
     cache.set("b", 20, 1);
@@ -437,9 +420,8 @@ TEST(LFUCacheTest, LruSuccessiveEvictionsFollowInsertionOrder)
 // Decisive moment (inserting "d" with weight 2 into a full cap-3 cache):
 //   freq 1, newest -> oldest: c, b, a
 // The evict loop pops the oldest twice: "a", then "b". "c" survives.
-TEST(LFUCacheTest, LruHeavyInsertEvictsTwoOldestInOrder)
-{
-    TestLFUCache<std::string, int> cache(3);
+TEST(LFUCacheTest, LruHeavyInsertEvictsTwoOldestInOrder) {
+    LFUCache<std::string, int> cache(3);
 
     cache.set("a", 10, 1);
     cache.set("b", 20, 1);
@@ -464,9 +446,8 @@ TEST(LFUCacheTest, LruHeavyInsertEvictsTwoOldestInOrder)
 //   freq 1 bucket: empty (both keys moved out)
 //   freq 2 bucket, newest -> oldest: b, a
 // "a" was touched EARLIER, so it sits at the LRU end and is evicted.
-TEST(LFUCacheTest, LruEarlierTouchedEvictedWithinSameFreqBucket)
-{
-    TestLFUCache<std::string, int> cache(2);
+TEST(LFUCacheTest, LruEarlierTouchedEvictedWithinSameFreqBucket) {
+    LFUCache<std::string, int> cache(2);
 
     cache.set("a", 10, 1);
     cache.set("b", 20, 1);
@@ -496,14 +477,13 @@ TEST(LFUCacheTest, LruEarlierTouchedEvictedWithinSameFreqBucket)
 // Same keys, same frequencies (all 1, untouched), only insertion order differs.
 //   cache "ab" (a then b): freq 1, newest -> oldest: b, a -> evicts "a"
 //   cache "ba" (b then a): freq 1, newest -> oldest: a, b -> evicts "b"
-TEST(LFUCacheTest, LruInsertionOrderAloneDeterminesVictim)
-{
-    TestLFUCache<std::string, int> cacheAB(2);
+TEST(LFUCacheTest, LruInsertionOrderAloneDeterminesVictim) {
+    LFUCache<std::string, int> cacheAB(2);
     cacheAB.set("a", 10, 1);
     cacheAB.set("b", 20, 1);
     cacheAB.set("c", 30, 1);
 
-    TestLFUCache<std::string, int> cacheBA(2);
+    LFUCache<std::string, int> cacheBA(2);
     cacheBA.set("b", 20, 1);
     cacheBA.set("a", 10, 1);
     cacheBA.set("c", 30, 1);
@@ -524,9 +504,8 @@ TEST(LFUCacheTest, LruInsertionOrderAloneDeterminesVictim)
 // eviction skips it.
 // Decisive moment (just before "d" is inserted):
 //   freq 1, newest -> oldest: c, b   ("c" is the newest arrival, "a" already evicted)
-TEST(LFUCacheTest, LruFreshInsertIsNewestAndNotImmediateVictim)
-{
-    TestLFUCache<std::string, int> cache(2);
+TEST(LFUCacheTest, LruFreshInsertIsNewestAndNotImmediateVictim) {
+    LFUCache<std::string, int> cache(2);
 
     cache.set("a", 10, 1);
     cache.set("b", 20, 1);
@@ -556,9 +535,8 @@ TEST(LFUCacheTest, LruFreshInsertIsNewestAndNotImmediateVictim)
 // Insert e (weight 60): the loop evicts LRU-of-freq-1 = a (total 60), then b
 // (total 30); 30 + 60 == 100 is not > 100, so the loop STOPS.
 // Two evictions, no more: c (20) and d (10) still fit and survive.
-TEST(LFUCacheTest, WeightLargeInsertEvictsMultipleButNoMoreThanNeeded)
-{
-    TestLFUCache<std::string, int> cache(100);
+TEST(LFUCacheTest, WeightLargeInsertEvictsMultipleButNoMoreThanNeeded) {
+    LFUCache<std::string, int> cache(100);
     cache.set("a", 1, 30);
     cache.set("b", 2, 30);
     cache.set("c", 3, 20);
@@ -579,9 +557,8 @@ TEST(LFUCacheTest, WeightLargeInsertEvictsMultipleButNoMoreThanNeeded)
 // capacity = 100. Ten entries of weight 5 -> total 50 (entry count is irrelevant).
 // Insert heavy h (weight 60): evicts k0 (total 45), then k1 (total 40);
 // 40 + 60 == 100 is not > 100 -> stop. One heavy item displaces exactly two tiny ones.
-TEST(LFUCacheTest, WeightNotEntryCountDrivesEviction)
-{
-    TestLFUCache<std::string, int> cache(100);
+TEST(LFUCacheTest, WeightNotEntryCountDrivesEviction) {
+    LFUCache<std::string, int> cache(100);
     const std::string keys[10] = {"k0", "k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9"};
     for (int i = 0; i < 10; ++i) {
         cache.set(keys[i], i, 5);
@@ -603,9 +580,8 @@ TEST(LFUCacheTest, WeightNotEntryCountDrivesEviction)
 // set("a", 99, 70) takes the UPDATE branch: touch(a) -> a freq 2; total = 60 - 20 + 70
 // = 110 > 100. evict(ignoreKey="a"): lowest bucket is freq 1, its LRU is b, so b goes.
 // The key being grown must never evict itself.
-TEST(LFUCacheTest, WeightUpdateToLargerWeightEvictsOthersAndKeyItselfSurvives)
-{
-    TestLFUCache<std::string, int> cache(100);
+TEST(LFUCacheTest, WeightUpdateToLargerWeightEvictsOthersAndKeyItselfSurvives) {
+    LFUCache<std::string, int> cache(100);
     cache.set("a", 1, 20);
     cache.set("b", 2, 20);
     cache.set("c", 3, 20);
@@ -625,9 +601,8 @@ TEST(LFUCacheTest, WeightUpdateToLargerWeightEvictsOthersAndKeyItselfSurvives)
 // total = 30 - 10 + 90 = 110 > 100. evict(ignoreKey="a"): the lowest bucket's LRU IS
 // "a" and it is also begin(), so evict must advance to the freq-3 bucket and take b.
 // The lowest-frequency key survives; a higher-frequency one does not.
-TEST(LFUCacheTest, WeightUpdateSelfSkipSurvivesEvenWhenLowestFrequency)
-{
-    TestLFUCache<std::string, int> cache(100);
+TEST(LFUCacheTest, WeightUpdateSelfSkipSurvivesEvenWhenLowestFrequency) {
+    LFUCache<std::string, int> cache(100);
     cache.set("a", 1, 10);
     cache.set("b", 2, 10);
     cache.set("c", 3, 10);
@@ -651,9 +626,8 @@ TEST(LFUCacheTest, WeightUpdateSelfSkipSurvivesEvenWhenLowestFrequency)
 // set("a", 7, 20) shrinks a in place: total = 90 - 60 + 20 = 50 -> NO eviction.
 // Then insert c (weight 50): 50 + 50 == 100 is not > 100 -> NO eviction either.
 // Before the shrink, a 50-weight insert would have had to evict.
-TEST(LFUCacheTest, WeightUpdateToSmallerWeightFreesSpaceForLaterInsert)
-{
-    TestLFUCache<std::string, int> cache(100);
+TEST(LFUCacheTest, WeightUpdateToSmallerWeightFreesSpaceForLaterInsert) {
+    LFUCache<std::string, int> cache(100);
     cache.set("a", 1, 60);
     cache.set("b", 2, 30);
 
@@ -672,9 +646,8 @@ TEST(LFUCacheTest, WeightUpdateToSmallerWeightFreesSpaceForLaterInsert)
 // set("b", 5, 100): touch(b) -> b freq 2; total = 60 - 20 + 100 = 140 > 100.
 // evict(ignoreKey="b") -> a (total 130); still > 100 -> evict -> c (total 100); stop.
 // The updated key alone fills the cache.
-TEST(LFUCacheTest, WeightUpdateToCapacitySizedWeightEvictsEverythingElse)
-{
-    TestLFUCache<std::string, int> cache(100);
+TEST(LFUCacheTest, WeightUpdateToCapacitySizedWeightEvictsEverythingElse) {
+    LFUCache<std::string, int> cache(100);
     cache.set("a", 1, 10);
     cache.set("b", 2, 20);
     cache.set("c", 3, 30);
@@ -690,9 +663,8 @@ TEST(LFUCacheTest, WeightUpdateToCapacitySizedWeightEvictsEverythingElse)
 // Regression: use-after-free on repeated get of the same key. capacity = 30, weights 10.
 // Repeated get("a") walks a up through freq 2, 3, 4, ... each step creating a new bucket
 // and erasing the emptied one, which is where the stale bucket iterator used to bite.
-TEST(LFUCacheTest, WeightRepeatedGetOnSameKeyIsStableNoUseAfterFree)
-{
-    TestLFUCache<std::string, int> cache(30);
+TEST(LFUCacheTest, WeightRepeatedGetOnSameKeyIsStableNoUseAfterFree) {
+    LFUCache<std::string, int> cache(30);
     cache.set("a", 5, 10);
     cache.set("b", 6, 10);
     cache.set("c", 7, 10);
@@ -727,9 +699,8 @@ TEST(LFUCacheTest, WeightRepeatedGetOnSameKeyIsStableNoUseAfterFree)
 // capacity = 50. Weights a=25, b=25 -> cache exactly full, both freq 1, a is LRU.
 // Insert c (weight 25): evict a (total 25); 25 + 25 == 50 is not > 50 -> stop.
 // The brand-new key must be fully installed: present AND readable with its value.
-TEST(LFUCacheTest, WeightNewKeyIsRetrievableAfterEvictionFreesSpace)
-{
-    TestLFUCache<std::string, int> cache(50);
+TEST(LFUCacheTest, WeightNewKeyIsRetrievableAfterEvictionFreesSpace) {
+    LFUCache<std::string, int> cache(50);
     cache.set("a", 1, 25);
     cache.set("b", 2, 25);
 
@@ -746,9 +717,8 @@ TEST(LFUCacheTest, WeightNewKeyIsRetrievableAfterEvictionFreesSpace)
 // `size > capacity_` guard and are rejected outright: no touch, no delta, no eviction.
 // Proof that nothing leaked into the running total: a later insert of weight 10
 // (40 + 10 == 50) fits with no eviction at all.
-TEST(LFUCacheTest, WeightOversizedSetIsRejectedAndLeavesTotalUnchanged)
-{
-    TestLFUCache<std::string, int> cache(50);
+TEST(LFUCacheTest, WeightOversizedSetIsRejectedAndLeavesTotalUnchanged) {
+    LFUCache<std::string, int> cache(50);
     cache.set("a", 1, 20);
     cache.set("b", 2, 20);
 
