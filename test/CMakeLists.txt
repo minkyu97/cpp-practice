@@ -35,3 +35,5 @@ endfunction()
 
 add_container_test(vector         containers/VectorTest.cpp)
 add_container_test(lfu_cache      containers/LFUCacheTest.cpp)
+add_container_test(unique_pointer containers/UniquePointerTest.cpp)
+add_container_test(shared_pointer containers/SharedPointerTest.cpp)
