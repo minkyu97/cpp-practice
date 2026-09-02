@@ -11,29 +11,30 @@ FetchContent_MakeAvailable(googletest)
 
 include(GoogleTest)
 
-function(add_container_test test_name test_source)
-    set(target_name "containers_${test_name}_tests")
+function(add_test test_category test_name test_source)
+    set(target_name "${test_category}_${test_name}_tests")
 
     add_executable(
         ${target_name}
-        ${test_source}
+        "${test_category}/${test_source}"
     )
 
     target_link_libraries(
         ${target_name}
         PRIVATE
-        containers
+        practice_library
         GTest::gtest_main
     )
 
     gtest_discover_tests(
         ${target_name}
-        TEST_PREFIX "containers."
+        TEST_PREFIX "${test_category}."
         WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
     )
 endfunction()
 
-add_container_test(vector         containers/VectorTest.cpp)
-add_container_test(lfu_cache      containers/LFUCacheTest.cpp)
-add_container_test(unique_pointer containers/UniquePointerTest.cpp)
-add_container_test(shared_pointer containers/SharedPointerTest.cpp)
+add_test(containers vector         VectorTest.cpp)
+add_test(containers lfu_cache      LFUCacheTest.cpp)
+add_test(containers unique_pointer UniquePointerTest.cpp)
+add_test(containers shared_pointer SharedPointerTest.cpp)
+add_test(idioms     shape          type_erasure/ShapeTest.cpp)
